@@ -11,7 +11,7 @@ spec:
     - targets: ["nut-exporter.monitoring.svc.cluster.local:9995"]
   metricsPath: /metrics
   params:
-    target: ["192.168.10.20"]
+    target: ["192.168.10.100"]
   relabelings:
     - sourceLabels: [__param_target]
       targetLabel: instance
