@@ -22,11 +22,11 @@
 
 ### Site A
 
-| **Name** | **Device**     | **CPU**        | **RAM** | **Storage**                                      | **GPU** | **Notes**                                                                      |
-| -------- | -------------- | -------------- | ------- | ------------------------------------------------ | ------- | ------------------------------------------------------------------------------ |
-| Nexus    | Custom         | Intel i5-13500 | 128GB   | 1x1TB NVMe, 1x2TB NVMe, <br>2x8TB HDD, 1x6TB HDD | iGPU    | Main Node                                                                      |
-| Pi       | Raspberry Pi 5 |                | 8GB     | 240GB NVMe                                       | N/A     | Home Assistant                                                                 |
-| NAS      | Custom         | Intel i5-12400 | 32GB    | 1x250GB NVMe, 2x8TB HDD, 1x6TB HDD               | iGPU    | Planned (will replace TrueNAS Scale VM from server Nexus, along with its HDDs) |
+| **Name** | **Device**     | **CPU**        | **RAM** | **Storage**                        | **GPU** | **Notes**      |
+| -------- | -------------- | -------------- | ------- | ---------------------------------- | ------- | -------------- |
+| Nexus    | Custom         | Intel i5-13500 | 128GB   | 1x1TB NVMe, 1x2TB NVMe             | iGPU    | Main Node      |
+| NAS      | Custom         | Intel i5-12400 | 32GB    | 1x250GB NVMe, 2x8TB HDD, 1x6TB HDD | iGPU    | NAS Server     |
+| Pi       | Raspberry Pi 5 |                | 8GB     | 240GB NVMe                         | N/A     | Home Assistant |
 
 </details>
 
@@ -80,8 +80,6 @@ homelab
 | --------------------------------------------------------------- | ----------------------- | ----------- | -------- |
 | [Argo CD](https://argo-cd.readthedocs.io/en/stable/)            | GitOps                  | Cluster     | Site A   |
 | [cert-manager](https://cert-manager.io/)                        | Certificates            | Cluster     | Site A   |
-| [Longhorn](https://longhorn.io/)                                | Storage                 | Cluster     | Site A   |
-| [Velero](https://velero.io/)                                    | Cluster Backups         | Cluster     | Site A   |
 | [MetalLB](https://metallb.io/)                                  | IP Pool                 | Cluster     | Site A   |
 | [Traefik](https://traefik.io/)                                  | Ingress / Load Balancer | Cluster     | Site A   |
 | [Kubernetes Dashboard](https://github.com/kubernetes/dashboard) | Cluster Dashboard       | Cluster     | Site A   |
@@ -89,56 +87,65 @@ homelab
 
 ### Monitoring & Security
 
-| **Service**                                                              | **Category**       | **Runtime** | **Site** |
-| ------------------------------------------------------------------------ | ------------------ | ----------- | -------- |
-| [Grafana](https://grafana.com/)                                          | Data Visualization | Cluster     | Site A   |
-| [Grafana Alloy](https://grafana.com/docs/alloy/latest/)                  | Log Collector      | Cluster     | Site A   |
-| [Loki](https://grafana.com/oss/loki/)                                    | Log Aggregator     | Cluster     | Site A   |
-| [Prometheus](https://prometheus.io/)                                     | Monitoring         | Cluster     | Site A   |
-| [Alertmanager](https://prometheus.io/docs/alerting/latest/alertmanager/) | Alerts             | Cluster     | Site A   |
-| [Wazuh](https://wazuh.com/)                                              | SIEM               | Cluster     | Site A   |
-| [Suricata](https://suricata.io/)                                         | IDS                | VM          | Site A   |
-| [Uptime Kuma](https://uptimekuma.org/)                                   | Monitoring         | LXC         | Site A   |
-| [Speedtest Tracker](https://docs.speedtest-tracker.dev/)                 | Network Monitoring | LXC         | Site A   |
-| [Authentik](https://goauthentik.io/)                                     | Identity Provider  | Cluster     | Site A   |
+| **Service**                                                              | **Category**             | **Runtime** | **Site** |
+| ------------------------------------------------------------------------ | ------------------------ | ----------- | -------- |
+| [Grafana](https://grafana.com/)                                          | Data Visualization       | Cluster     | Site A   |
+| [Grafana Alloy](https://grafana.com/docs/alloy/latest/)                  | Log Collector            | Cluster     | Site A   |
+| [Loki](https://grafana.com/oss/loki/)                                    | Log Aggregator           | Cluster     | Site A   |
+| [Prometheus](https://prometheus.io/)                                     | Monitoring               | Cluster     | Site A   |
+| [Alertmanager](https://prometheus.io/docs/alerting/latest/alertmanager/) | Alerts                   | Cluster     | Site A   |
+| [Wazuh](https://wazuh.com/)                                              | SIEM                     | Cluster     | Site A   |
+| [Suricata](https://suricata.io/)                                         | IDS                      | VM          | Site A   |
+| [Uptime Kuma](https://uptimekuma.org/)                                   | Monitoring               | LXC         | Site A   |
+| [Speedtest Tracker](https://docs.speedtest-tracker.dev/)                 | Network Monitoring       | LXC         | Site A   |
+| [Authentik](https://goauthentik.io/)                                     | Identity Provider        | Cluster     | Site A   |
+| [Frigate](https://frigate.video/)                                        | NVR / Video Surveillance | Cluster     | Site A   |
 
 ### Networking
 
-| **Service**                                             | **Category**             | **Runtime** | **Notes**                                          | **Site** |
-| ------------------------------------------------------- | ------------------------ | ----------- | -------------------------------------------------- | -------- |
-| [Pi-hole](https://pi-hole.net/)                         | AdBlocker                | Cluster     |                                                    | Site A   |
-| [Unbound](https://nlnetlabs.nl/projects/unbound/about/) | Recursive DNS            | Cluster     |                                                    | Site A   |
-| [AdGuard](https://adguard.com)                          | AdBlocker & Fallback DNS | Flint 2     | AdBlocker and fallback DNS in case Pi-hole is down | Site A   |
-| [nginx](https://nginx.org/)                             | Load Balancer            | LXC         | K3s External Load Balancer                         | Site A   |
-| [Nginx Proxy Manager](https://nginxproxymanager.com/)   | Reverse Proxy            | LXC         |                                                    | Site A   |
-| [NetBox](https://netboxlabs.com)                        | IPAM / DCIM              | LXC         |                                                    | Site A   |
+| **Service**                                             | **Category**              | **Runtime** | **Notes**                                           | **Site** |
+| ------------------------------------------------------- | ------------------------- | ----------- | --------------------------------------------------- | -------- |
+| [Pi-hole](https://pi-hole.net/)                         | Ad Blocker                | Cluster     |                                                     | Site A   |
+| [Unbound](https://nlnetlabs.nl/projects/unbound/about/) | Recursive DNS             | Cluster     |                                                     | Site A   |
+| [AdGuard](https://adguard.com)                          | Ad Blocker & Fallback DNS | Flint 2     | Ad Blocker and fallback DNS in case Pi-hole is down | Site A   |
+| [nginx](https://nginx.org/)                             | Load Balancer             | LXC         | K3s External Load Balancer                          | Site A   |
+| [Nginx Proxy Manager](https://nginxproxymanager.com/)   | Reverse Proxy             | LXC         |                                                     | Site A   |
+| [NetBox](https://netboxlabs.com)                        | IPAM / DCIM               | LXC         |                                                     | Site A   |
 
-### Databases & Storage
+### Databases
 
-| **Service**                                                   | **Category** | **Runtime** | **Notes**                    | **Site** |
-| ------------------------------------------------------------- | ------------ | ----------- | ---------------------------- | -------- |
-| [MariaDB](https://mariadb.org/)                               | Database     | Cluster     |                              | Site A   |
-| [MySQL](https://www.mysql.com/)                               | Database     | Cluster     |                              | Site A   |
-| [PostgreSQL](https://www.postgresql.org/)                     | Database     | Cluster     |                              | Site A   |
-| [MySQL](https://www.mysql.com/)                               | Database     | LXC         | K3s External Database        | Site A   |
-| [Redis](https://redis.io/)                                    | Cache        | Cluster     |                              | Site A   |
-| [TrueNas](https://www.truenas.com/truenas-community-edition/) | NAS          | VM          | RAIDZ1 (2x8TB and 1x6TB HDD) | Site A   |
+| **Service**                               | **Category** | **Runtime** | **Notes**             | **Site** |
+| ----------------------------------------- | ------------ | ----------- | --------------------- | -------- |
+| [MariaDB](https://mariadb.org/)           | Database     | Cluster     |                       | Site A   |
+| [MySQL](https://www.mysql.com/)           | Database     | Cluster     |                       | Site A   |
+| [PostgreSQL](https://www.postgresql.org/) | Database     | Cluster     |                       | Site A   |
+| [MySQL](https://www.mysql.com/)           | Database     | LXC         | K3s External Database | Site A   |
+| [Redis](https://redis.io/)                | Cache        | Cluster     |                       | Site A   |
+
+### Storage & Backup
+
+| **Service**                                                   | **Category**              | **Runtime** | **Notes**            | **Site** |
+| ------------------------------------------------------------- | ------------------------- | ----------- | -------------------- | -------- |
+| [TrueNAS](https://www.truenas.com/truenas-community-edition/) | NAS                       | Bare Metal  | ZFS RAIDZ1           | Site A   |
+| [Longhorn](https://longhorn.io/)                              | Distributed Block Storage | Cluster     | Kubernetes PVCs      | Site A   |
+| [Velero](https://velero.io/)                                  | Kubernetes Backups        | Cluster     | Kubernetes Backups   | Site A   |
+| [MinIO](https://www.min.io/)                                  | Object Storage (S3)       | NAS(App)    | Velero Backup Target | Site A   |
 
 ### Applications
 
-| **Service**                                               | **Category**          | **Runtime**                 | **Site** |
-| --------------------------------------------------------- | --------------------- | --------------------------- | -------- |
-| [Homarr](https://homarr.dev/)                             | Dashboard             | Cluster                     | Site A   |
-| [Mealie](https://mealie.io/)                              | Recipes               | Cluster                     | Site A   |
-| [CloudBeaver](https://github.com/dbeaver/cloudbeaver)     | Database Management   | Cluster                     | Site A   |
-| [Immich](https://immich.app/)                             | Images                | Cluster                     | Site A   |
-| [Plex](https://www.plex.tv/)                              | Movies                | Cluster                     | Site A   |
-| [Paperless-ngx](https://docs.paperless-ngx.com/)          | Document Management   | Cluster                     | Site A   |
-| [Home Assistant](https://www.home-assistant.io/)          | Smart Home            | Raspberry Pi 5 (Bare Metal) | Site A   |
-| [Vaultwarden](https://github.com/dani-garcia/vaultwarden) | Passwords Manager     | LXC                         | Site A   |
-| [n8n](https://n8n.io/)                                    | Workflows Automations | Cluster                     | Site A   |
-| [Coolify](https://coolify.io/)                            | Deployment Platform   | LXC                         | Site A   |
-| [Nextcloud](https://nextcloud.com/)                       | Cloud                 | Cluster                     | Site A   |
+| **Service**                                               | **Category**        | **Runtime**                 | **Site** |
+| --------------------------------------------------------- | ------------------- | --------------------------- | -------- |
+| [Homarr](https://homarr.dev/)                             | Dashboard           | Cluster                     | Site A   |
+| [Mealie](https://mealie.io/)                              | Recipes             | Cluster                     | Site A   |
+| [CloudBeaver](https://github.com/dbeaver/cloudbeaver)     | Database Management | Cluster                     | Site A   |
+| [Immich](https://immich.app/)                             | Photo Management    | Cluster                     | Site A   |
+| [Plex](https://www.plex.tv/)                              | Media Server        | Cluster                     | Site A   |
+| [Paperless-ngx](https://docs.paperless-ngx.com/)          | Document Management | Cluster                     | Site A   |
+| [Home Assistant](https://www.home-assistant.io/)          | Smart Home          | Raspberry Pi 5 (Bare Metal) | Site A   |
+| [Vaultwarden](https://github.com/dani-garcia/vaultwarden) | Password Manager    | LXC                         | Site A   |
+| [n8n](https://n8n.io/)                                    | Workflow Automation | Cluster                     | Site A   |
+| [Coolify](https://coolify.io/)                            | Deployment Platform | LXC                         | Site A   |
+| [Nextcloud](https://nextcloud.com/)                       | File Sync & Sharing | Cluster                     | Site A   |
 
 </details>
 
