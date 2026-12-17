@@ -8,7 +8,7 @@ spec:
     namespace: homarr
     server: https://kubernetes.default.svc
   sources:
-    - repoURL: https://homarr-labs.github.io/charts/
+    - repoURL: ghcr.io/homarr-labs/charts
       chart: homarr
       targetRevision: 5.11.0
       helm:
