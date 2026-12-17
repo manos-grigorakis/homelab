@@ -9,8 +9,8 @@ spec:
     server: https://kubernetes.default.svc
   sources:
     - repoURL: https://github.com/homarr-labs/charts.git
-      chart: homarr
-      targetRevision: 5.11.0
+      targetRevision: homarr-5.11.0
+      path: charts/homarr
       helm:
         valueFiles:
           - $values/kubernetes/apps/homarr/values.yaml
