@@ -1,0 +1,19 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: life-atlas
+  namespace: life-atlas
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`lifeatlas.poolnode.net`)
+      kind: Rule
+      services:
+        - name: frontend
+          kind: Service
+          namespace: life-atlas
+          scheme: http
+          port: 80
+  tls:
+    secretName: poolnode-wildcard-tls

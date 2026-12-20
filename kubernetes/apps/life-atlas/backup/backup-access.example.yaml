@@ -1,0 +1,51 @@
+# EXAMPLE, not applied by the kustomization. A pod that mounts the backup PVC so you can copy
+# dumps OUT of the cluster (an in-cluster backup is not enough):
+#
+#   kubectl apply -f deploy/k8s/backup-access.example.yaml
+#   kubectl -n life-atlas wait --for=condition=Ready pod/backup-access
+#   kubectl -n life-atlas cp backup-access:/backups ./life-atlas-backups
+#   kubectl -n life-atlas delete pod backup-access
+#
+# Store the copy somewhere outside the cluster and its storage, together with NBG_HMAC_KEY.
+# Dumps contain financial data: encrypt them and keep them private.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: backup-access
+  namespace: life-atlas
+  labels:
+    app.kubernetes.io/name: backup-access
+    app.kubernetes.io/part-of: life-atlas
+spec:
+  restartPolicy: Never
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 999
+    runAsGroup: 999
+    fsGroup: 999
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: shell
+      image: postgres:17
+      command: ["sleep", "3600"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      volumeMounts:
+        - name: backups
+          mountPath: /backups
+          readOnly: true
+  volumes:
+    - name: backups
+      persistentVolumeClaim:
+        claimName: postgres-backups
+        readOnly: true
