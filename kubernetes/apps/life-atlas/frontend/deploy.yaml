@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: life-atlas
+  labels:
+    app.kubernetes.io/name: frontend
+    app.kubernetes.io/part-of: life-atlas
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: frontend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: frontend
+        app.kubernetes.io/part-of: life-atlas
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: frontend
+          # Same released version as the backend (linux/amd64 only). GHCR alternative: ghcr.io/manos-grigorakis/life-atlas-frontend. Never use "latest".
+          image: manosgrigorakis/life-atlas-frontend:0.2.0
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            # The nginx template proxies /api/ to this URL.
+            - name: BACKEND_URL
+              value: http://backend:8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          # The image renders its nginx config at start, so the root filesystem stays writable.
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

@@ -1,0 +1,98 @@
+# EXAMPLE, not applied by the kustomization. Proves that a backup can be restored.
+# It starts a THROWAWAY PostgreSQL inside the Job, restores a dump into it and runs checks.
+# The live database is never touched. Run it before importing real data and periodically after.
+#
+#   kubectl apply -f deploy/k8s/restore-verify.example.yaml
+#   kubectl -n life-atlas wait --for=condition=complete job/restore-verify --timeout=10m
+#   kubectl -n life-atlas logs job/restore-verify
+#   kubectl -n life-atlas delete job restore-verify
+#
+# By default the newest dump on the backup PVC is used. To verify a specific file, set DUMP_FILE.
+# Needs the postgres-backups PVC to be mountable by this pod (ReadWriteOnce volumes on a
+# different node must wait for the backup job to finish; use a ReadWriteMany class if needed).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: restore-verify
+  namespace: life-atlas
+  labels:
+    app.kubernetes.io/name: restore-verify
+    app.kubernetes.io/part-of: life-atlas
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1800
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: restore-verify
+        app.kubernetes.io/part-of: life-atlas
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: verify
+          # Keep the major version equal to the postgres StatefulSet.
+          image: postgres:17
+          env:
+            - name: DUMP_FILE
+              value: ""
+          command:
+            - sh
+            - -ec
+            - |
+              dump="${DUMP_FILE:-$(ls -1t /backups/life-atlas-*.dump 2>/dev/null | head -n 1)}"
+              [ -n "$dump" ] && [ -f "$dump" ] || { echo "FAIL: no dump file found"; exit 1; }
+              echo "Verifying $dump ($(wc -c < "$dump") bytes)"
+              pg_restore --list "$dump" > /dev/null
+
+              export PGHOST=/tmp/sock PGUSER=verify PGDATABASE=restore_check
+              mkdir -p /tmp/sock
+              initdb -D /tmp/pgdata -U verify --auth=trust > /dev/null
+              pg_ctl -D /tmp/pgdata -o "-c listen_addresses='' -c unix_socket_directories=/tmp/sock" -w start > /dev/null
+              createdb restore_check
+              pg_restore --no-owner --no-acl --exit-on-error --dbname=restore_check "$dump"
+
+              q() { psql -X -A -t -v ON_ERROR_STOP=1 -c "$1"; }
+              failed="$(q "select count(*) from flyway_schema_history where success = false")"
+              [ "$failed" = "0" ] || { echo "FAIL: $failed failed Flyway migrations"; exit 1; }
+              echo "Latest Flyway migration: $(q "select version || ' ' || description from flyway_schema_history where success order by installed_rank desc limit 1")"
+              tables="$(q "select count(*) from information_schema.tables where table_schema = 'public'")"
+              [ "$tables" -gt 1 ] || { echo "FAIL: restored database has no application tables"; exit 1; }
+              echo "Row counts per table:"
+              psql -X -A -t -v ON_ERROR_STOP=1 -c "select relname || ': ' || (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', schemaname, relname), false, true, '')))[1]::text from pg_stat_user_tables order by relname"
+              pg_ctl -D /tmp/pgdata -m fast -w stop > /dev/null
+              echo "OK: restore verified"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: backups
+              mountPath: /backups
+              readOnly: true
+            - name: scratch
+              mountPath: /tmp
+            - name: run
+              mountPath: /var/run/postgresql
+      volumes:
+        - name: backups
+          persistentVolumeClaim:
+            claimName: postgres-backups
+            readOnly: true
+        - name: scratch
+          emptyDir: {}
+        - name: run
+          emptyDir: {}

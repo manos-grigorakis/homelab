@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-17
+  namespace: databases
+spec:
+  serviceName: postgres-17
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-17
+  template:
+    metadata:
+      labels:
+        app: postgres-17
+    spec:
+      serviceAccountName: postgres-17-service-account
+      containers:
+        - name: postgres-17
+          image: "postgres:17"
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-17-secret
+                  key: ROOT_PASSWORD
+            - name: PGDATA
+              value: /var/lib/postgresql/data
+          volumeMounts:
+            - name: postgres-17-data
+              mountPath: /var/lib/postgresql/data
+              subPath: pgdata
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-17-data
+      spec:
+        storageClassName: longhorn
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 20Gi

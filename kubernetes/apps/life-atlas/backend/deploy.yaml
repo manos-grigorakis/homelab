@@ -1,0 +1,97 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: life-atlas
+  labels:
+    app.kubernetes.io/name: backend
+    app.kubernetes.io/part-of: life-atlas
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: backend
+        app.kubernetes.io/part-of: life-atlas
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: backend
+          # Public Docker Hub image (linux/amd64 only). GHCR alternative: ghcr.io/manos-grigorakis/life-atlas-backend. Never use "latest".
+          image: manosgrigorakis/life-atlas-backend:0.2.0
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: life-atlas-config
+                  key: POSTGRES_DB
+            # $(POSTGRES_DB) is expanded by Kubernetes; it must be defined above this entry.
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres-17.databases.svc.cluster.local:5432/$(POSTGRES_DB)
+            - name: FINANCE_BUSINESS_ZONE
+              valueFrom:
+                configMapKeyRef:
+                  name: life-atlas-config
+                  key: FINANCE_BUSINESS_ZONE
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: life-atlas-secret
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: life-atlas-secret
+                  key: POSTGRES_PASSWORD
+            - name: NBG_HMAC_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: life-atlas-secret
+                  key: NBG_HMAC_KEY
+          # Spring Boot Actuator health endpoints (since 0.2.0). Liveness does not depend on
+          # PostgreSQL; readiness does.
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
