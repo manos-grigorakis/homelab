@@ -9,7 +9,7 @@ spec:
     server: https://kubernetes.default.svc
   source:
     repoURL: https://github.com/manos-grigorakis/homelab.git
-    targetRevision: feat/life-atlas-deploy
+    targetRevision: main
     path: kubernetes/apps/life-atlas
   project: default
   syncPolicy:
