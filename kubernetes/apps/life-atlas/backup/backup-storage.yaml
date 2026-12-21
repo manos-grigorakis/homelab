@@ -1,0 +1,154 @@
+# EXAMPLE, not applied by the kustomization. Use it INSTEAD of the postgres-backup CronJob once object storage (S3_*
+# in the config map and secret) is in use: it dumps PostgreSQL and copies the object storage coherently, with a
+# deletion freeze while it runs (docs/kubernetes.md, "Backups with object storage").
+#
+#   1. Set the image below to a released version (same version as the backend, never "latest").
+#      The release workflow publishes manosgrigorakis/life-atlas-backup (Docker Hub) and
+#      ghcr.io/manos-grigorakis/life-atlas-backup (GHCR), linux/amd64 only.
+#   2. Then:
+#        kubectl apply -f deploy/k8s/backup-storage.example.yaml
+#        kubectl -n life-atlas patch cronjob postgres-backup -p '{"spec":{"suspend":true}}'
+#   3. Take one now and read the log (it ends with "Backup complete"):
+#        kubectl -n life-atlas create job --from=cronjob/postgres-storage-backup backup-manual
+#
+# Both CronJobs write to the same postgres-backups PVC. The object copy lives in /backups/objects and is only ever
+# added to. Size the PVC for the dumps plus the images, and copy /backups out of the cluster (backup-access example).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-storage-backup
+  namespace: life-atlas
+  labels:
+    app.kubernetes.io/name: postgres-backup
+    app.kubernetes.io/part-of: life-atlas
+spec:
+  schedule: "0 3 * * *"
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # A failed run is not retried at once: the freeze it may have left expires by its TTL and the next run is tomorrow.
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: postgres-backup
+            app.kubernetes.io/part-of: life-atlas
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: manosgrigorakis/life-atlas-backup:0.3.0
+              command: ["backup.sh"]
+              env:
+                - name: RETENTION_DAYS
+                  value: "14"
+                - name: BACKEND_URL
+                  value: http://backend:8080
+                - name: PGHOST
+                  value: postgres-17.databases.svc.cluster.local
+                - name: PGPORT
+                  value: "5432"
+                - name: PGDATABASE
+                  valueFrom:
+                    configMapKeyRef:
+                      name: life-atlas-config
+                      key: POSTGRES_DB
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: life-atlas-secret
+                      key: POSTGRES_USER
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: life-atlas-secret
+                      key: POSTGRES_PASSWORD
+                - name: S3_ENDPOINT
+                  valueFrom:
+                    configMapKeyRef:
+                      name: life-atlas-config
+                      key: S3_ENDPOINT
+                - name: S3_REGION
+                  valueFrom:
+                    configMapKeyRef:
+                      name: life-atlas-config
+                      key: S3_REGION
+                      optional: true
+                - name: S3_BUCKET
+                  valueFrom:
+                    configMapKeyRef:
+                      name: life-atlas-config
+                      key: S3_BUCKET
+                - name: S3_KEY_PREFIX
+                  valueFrom:
+                    configMapKeyRef:
+                      name: life-atlas-config
+                      key: S3_KEY_PREFIX
+                - name: S3_PATH_STYLE
+                  valueFrom:
+                    configMapKeyRef:
+                      name: life-atlas-config
+                      key: S3_PATH_STYLE
+                      optional: true
+                - name: S3_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: life-atlas-secret
+                      key: S3_ACCESS_KEY
+                - name: S3_SECRET_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: life-atlas-secret
+                      key: S3_SECRET_KEY
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: scratch
+                  mountPath: /tmp
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: postgres-backups
+            - name: scratch
+              emptyDir: {}
+---
+# The default policy only lets the frontend reach the backend; the backup job needs the storage API (freeze).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-from-backup
+  namespace: life-atlas
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: backend
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: postgres-backup
+      ports:
+        - port: 8080
