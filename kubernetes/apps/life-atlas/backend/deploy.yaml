@@ -26,7 +26,7 @@ spec:
       containers:
         - name: backend
           # Public Docker Hub image (linux/amd64 only). GHCR alternative: ghcr.io/manos-grigorakis/life-atlas-backend. Never use "latest".
-          image: manosgrigorakis/life-atlas-backend:0.2.0
+          image: manosgrigorakis/life-atlas-backend:0.3.0
           ports:
             - name: http
               containerPort: 8080
@@ -59,6 +59,48 @@ spec:
                 secretKeyRef:
                   name: life-atlas-secret
                   key: NBG_HMAC_KEY
+            - name: S3_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: life-atlas-config
+                  key: S3_ENDPOINT
+                  optional: true
+            - name: S3_REGION
+              valueFrom:
+                configMapKeyRef:
+                  name: life-atlas-config
+                  key: S3_REGION
+                  optional: true
+            - name: S3_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: life-atlas-config
+                  key: S3_BUCKET
+                  optional: true
+            - name: S3_KEY_PREFIX
+              valueFrom:
+                configMapKeyRef:
+                  name: life-atlas-config
+                  key: S3_KEY_PREFIX
+                  optional: true
+            - name: S3_PATH_STYLE
+              valueFrom:
+                configMapKeyRef:
+                  name: life-atlas-config
+                  key: S3_PATH_STYLE
+                  optional: true
+            - name: S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: life-atlas-secrets
+                  key: S3_ACCESS_KEY
+                  optional: true
+            - name: S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: life-atlas-secrets
+                  key: S3_SECRET_KEY
+                  optional: true
           # Spring Boot Actuator health endpoints (since 0.2.0). Liveness does not depend on
           # PostgreSQL; readiness does.
           startupProbe:

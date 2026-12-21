@@ -7,3 +7,10 @@ data:
   POSTGRES_DB: life_atlas
   # Business time zone for Finance (IANA name). See docs/usage.md.
   FINANCE_BUSINESS_ZONE: Europe/Athens
+
+  # Optional object storage. Uncomment and set to enable it; the access key and secret go in the Secret.
+  S3_ENDPOINT: https://rustfs-api.poolnode.net
+  S3_REGION: us-east-1
+  S3_BUCKET: life-atlas
+  S3_KEY_PREFIX: life-atlas/
+  S3_PATH_STYLE: "true"
