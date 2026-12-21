@@ -19,3 +19,4 @@ resources:
   - frontend/ingressroute.yaml
 
   - backup/backup.yaml
+  - backup/backup-storage.yaml

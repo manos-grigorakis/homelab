@@ -26,6 +26,7 @@ metadata:
     app.kubernetes.io/name: postgres-backup
     app.kubernetes.io/part-of: life-atlas
 spec:
+  suspend: true
   schedule: "0 3 * * *"
   # Without this the schedule follows the controller time zone, which is not always UTC.
   timeZone: "Etc/UTC"
