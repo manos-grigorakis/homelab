@@ -92,13 +92,13 @@ spec:
             - name: S3_ACCESS_KEY
               valueFrom:
                 secretKeyRef:
-                  name: life-atlas-secrets
+                  name: life-atlas-secret
                   key: S3_ACCESS_KEY
                   optional: true
             - name: S3_SECRET_KEY
               valueFrom:
                 secretKeyRef:
-                  name: life-atlas-secrets
+                  name: life-atlas-secret
                   key: S3_SECRET_KEY
                   optional: true
           # Spring Boot Actuator health endpoints (since 0.2.0). Liveness does not depend on
