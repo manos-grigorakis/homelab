@@ -19,13 +19,13 @@
 3. Install dependencies
 
    ```bash
-   python install -r requirements-lock.txt
+   pip install -r requirements-lock.txt
    ```
 
 4. Install Ansible collections
 
    ```bash
-   ansible-galaxy collection install -r requirements.yml
+   ansible-galaxy collection install -r requirements.yaml
    ```
 
 ## HashiCorp Vault

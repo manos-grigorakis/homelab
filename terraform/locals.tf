@@ -76,5 +76,16 @@ locals {
       tags      = ["terraform"]
       started   = false
     }
+
+    openclaw = {
+      id        = 212
+      cpu_cores = 2
+      memory    = 4096
+      size      = 30
+      ipv4      = "192.168.10.102/24"
+      hostname  = "openclaw"
+      tags      = ["terraform"]
+      started   = true
+    }
   }
 }
