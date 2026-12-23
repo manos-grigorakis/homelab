@@ -87,5 +87,16 @@ locals {
       tags      = ["terraform"]
       started   = true
     }
+
+    selfhosted-github-runner = {
+      id        = 213
+      cpu_cores = 4
+      memory    = 8096
+      size      = 80
+      ipv4      = "192.168.10.103/24"
+      hostname  = "selfhosted-github-runner"
+      tags      = ["terraform"]
+      started   = true
+    }
   }
 }
