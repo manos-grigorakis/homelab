@@ -26,7 +26,7 @@ spec:
       containers:
         - name: backend
           # Public Docker Hub image (linux/amd64 only). GHCR alternative: ghcr.io/manos-grigorakis/life-atlas-backend. Never use "latest".
-          image: manosgrigorakis/life-atlas-backend:0.4.1
+          image: manosgrigorakis/life-atlas-backend:0.5.0
           ports:
             - name: http
               containerPort: 8080
@@ -103,6 +103,12 @@ spec:
                 secretKeyRef:
                   name: life-atlas-secret
                   key: S3_SECRET_KEY
+                  optional: true
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: life-atlas-secret
+                  key: ANTHROPIC_API_KEY
                   optional: true
           # Spring Boot Actuator health endpoints (since 0.2.0). Liveness does not depend on
           # PostgreSQL; readiness does.
