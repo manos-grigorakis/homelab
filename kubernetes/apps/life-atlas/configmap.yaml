@@ -29,9 +29,9 @@ data:
 
   # AI Assistant
   AI_ENABLED: "true"
-  AI_CONFIG_VERSION: "2"
+  AI_CONFIG_VERSION: "3"
   AI_MODEL: "claude-haiku-5-5"
-  AI_DOMAINS: "finance"
+  AI_DOMAINS: "finance,subscriptions,projects,wishlist"
   AI_MONTHLY_BUDGET_USD: "5"
   AI_RETENTION_POLICY: "standard"
   AI_PRICE_INPUT_PER_MTOK: "0.10"
