@@ -47,12 +47,10 @@ spec:
       ports:
         - port: 8080
 ---
-# The frontend is reached through your Ingress controller, which runs in another namespace.
-# Tighten this with a namespaceSelector for your controller if you want.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: frontend-from-anywhere
+  name: frontend-from-traefik
   namespace: life-atlas
 spec:
   podSelector:
@@ -60,5 +58,12 @@ spec:
       app.kubernetes.io/name: frontend
   policyTypes: ["Ingress"]
   ingress:
-    - ports:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
         - port: 8080

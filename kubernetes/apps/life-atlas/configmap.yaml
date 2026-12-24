@@ -8,6 +8,9 @@ data:
   # Business time zone for Finance (IANA name). See docs/usage.md.
   FINANCE_BUSINESS_ZONE: Europe/Athens
 
+  APP_ALLOWED_ORIGINS: "https://lifeatlas.poolnode.net"
+  APP_ALLOWED_HOSTS: "backend:8080"
+
   # BestPrice integration
   WISHLIST_METADATA_BESTPRICEIMPORT_ENABLED: "true"
   WISHLIST_METADATA_BESTPRICEIMPORT_PERMISSIONCONFIRMED: "true"
@@ -23,3 +26,15 @@ data:
   S3_BUCKET: life-atlas
   S3_KEY_PREFIX: life-atlas/
   S3_PATH_STYLE: "true"
+
+  # AI Assistant
+  AI_ENABLED: "true"
+  AI_CONFIG_VERSION: "3"
+  AI_MODEL: "claude-haiku-5-5"
+  AI_DOMAINS: "finance,subscriptions,projects,wishlist"
+  AI_MONTHLY_BUDGET_USD: "5"
+  AI_RETENTION_POLICY: "standard"
+  AI_PRICE_INPUT_PER_MTOK: "0.10"
+  AI_PRICE_OUTPUT_PER_MTOK: "0.50"
+  AI_PRICE_CACHE_READ_PER_MTOK: "0.01"
+  AI_PRICE_CACHE_WRITE_PER_MTOK: "0.125"
