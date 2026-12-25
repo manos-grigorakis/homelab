@@ -26,7 +26,7 @@ spec:
       containers:
         - name: backend
           # Public Docker Hub image (linux/amd64 only). GHCR alternative: ghcr.io/manos-grigorakis/life-atlas-backend. Never use "latest".
-          image: manosgrigorakis/life-atlas-backend:0.5.0
+          image: manosgrigorakis/life-atlas-backend:0.6.0
           ports:
             - name: http
               containerPort: 8080
